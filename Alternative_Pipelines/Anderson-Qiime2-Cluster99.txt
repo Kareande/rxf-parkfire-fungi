@@ -1,0 +1,125 @@
+# KAT ANDERSON AVITI SEQUENCE ANALYSIS WITH QIIME2 PIPELINE
+# ALTERNATIVE TO 97% SIMILARITY CLUSTER (99% SIMILARITY CLUSTER)
+# Code is written for a Windows Subsystem for Linux (WSL) environment
+# Paired with .YAML files for use with National Research Platform (NRP)
+# Updated 2026: QIIME2 2026.10, conda 26.9.4, WSL 2.7.8.0
+
+#----------------------------------------------------------------------------------------------------------------------#
+#------------------------------------------------------ CLUSTER -------------------------------------------------------#
+#----------------------------------------------------------------------------------------------------------------------#
+# kubectl create -f Alternative_Pipelines/job-cluster99.yaml
+
+## Cluster on 99% identity using vsearch
+qiime vsearch cluster-features-de-novo \
+--i-sequences seqs_asvs_sgl.qza \
+--i-table table_asvs_sgl.qza  \
+--p-perc-identity 0.99 \
+--p-threads 0 \
+--o-clustered-table table_otus99.qza \
+--o-clustered-sequences seqs_otus99.qza
+
+## Get sample and feature seq freq and summary stats
+qiime feature-table summarize \
+  --i-table table_otus99.qza \
+  --m-metadata-file metadata.tsv \
+  --o-feature-frequencies feat_freq_otus99.qza \
+  --o-sample-frequencies smpl_freq_otus99.qza \
+  --o-summary table_otus99.qzv
+
+## Visualize feature IDs to sequences w/ BLAST links
+qiime feature-table tabulate-seqs \
+  --i-data seqs_otus99.qza \
+  --m-metadata-file feat_freq_otus99.qza \
+  --o-visualization seqs_otus99.qzv
+
+## Download above summaries for visualization (https://view.qiime2.org/)
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/table_otus99.qzv Qiime/visualizations/table_otus99.qzv
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/seqs_otus99.qzv Qiime/visualizations/seqs_otus99.qzv
+
+
+#----------------------------------------------------------------------------------------------------------------------#
+#---------------------------------------- TRAIN CLASSIFIER ON CLUST UNITE DATA ----------------------------------------#
+#----------------------------------------------------------------------------------------------------------------------#
+# kubectl create -f Alternative_Pipelines/job-classifier-clust99.yaml
+
+## Upload latest UNITE data and associated taxonomy file (w/ mock community data added)
+kubectl cp sh_qiime_release_s_19.02.2025\sh_refs_qiime_ver10_99_s_19.02.2025.fasta qiime2-pod:\biovol\sh_refs_qiime_ver10_99_s_19.02.2025.fasta
+kubectl cp sh_qiime_release_s_19.02.2025\sh_taxonomy_qiime_ver10_99_s_19.02.2025.txt qiime2-pod:\biovol\sh_taxonomy_qiime_ver10_99_s_19.02.2025.txt
+
+## Import latest UNITE data
+qiime tools import \
+  --type 'FeatureData[Sequence]' \
+  --input-path sh_refs_qiime_ver10_99_s_19.02.2025.fasta \
+  --output-path unite_99.qza
+
+## Import associated UNITE taxonomy file
+qiime tools import \
+--type 'FeatureData[Taxonomy]' \
+--input-format HeaderlessTSVTaxonomyFormat \
+--input-path sh_taxonomy_qiime_ver10_99_s_19.02.2025.txt \
+--output-path unite_taxonomy_99.qza
+
+## Train classifier
+qiime feature-classifier fit-classifier-naive-bayes \
+  --i-reference-reads unite_99.qza \
+  --i-reference-taxonomy unite_taxonomy_99.qza \
+  --o-classifier classifier_99.qza
+
+## NOTE:
+# your reference database should contain sequences obtained with the same primers you used
+# to generate the amplicons in your experiment.
+
+
+#----------------------------------------------------------------------------------------------------------------------#
+#---------------------------------------------- ASSIGN TAXONOMY TO OTU ------------------------------------------------#
+#----------------------------------------------------------------------------------------------------------------------#
+# kubectl create -f Alternative_Pipelines/job-taxonomy-clust99.yaml
+# kubectl create -f Alternative_Pipelines/job-taxonomy-clust99dyn.yaml
+
+## Assign taxonomy to 99% clust OTUs using 99% classifier
+qiime feature-classifier classify-sklearn \
+  --i-classifier classifier_99.qza \
+  --i-reads seqs_otus99.qza \
+  --o-classification taxa_otus99.qza
+
+## Visualize feature IDs and taxonomy w/ seqs linked to BLAST
+qiime feature-table tabulate-seqs \
+  --i-data seqs_otus99.qza \
+  --i-taxonomy taxa_otus99.qza \
+  --m-metadata-file feat_freq_otus99.qza \
+  --o-visualization taxa_otus99.qzv
+
+## Create barplot
+qiime taxa barplot \
+  --i-table table_otus99.qza \
+  --i-taxonomy taxa_otus99.qza \
+  --m-metadata-file metadata.tsv \
+  --o-visualization barplot_taxa_otus99.qzv
+
+## Download visualizations (https://view.qiime2.org/)
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/taxa_otus99.qzv Qiime/visualizations/taxa_otus99.qzv
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/barplot_taxa_otus99.qzv Qiime/visualizations/barplot_taxa_otus99.qzv
+
+## Assign taxonomy to 99% clust OTUs using dynamic classifier
+qiime feature-classifier classify-sklearn \
+  --i-classifier classifier.qza \
+  --i-reads seqs_otus99.qza \
+  --o-classification taxa_otus99dyn.qza
+
+## Visualize feature IDs and taxonomy w/ seqs linked to BLAST
+qiime feature-table tabulate-seqs \
+  --i-data seqs_otus99.qza \
+  --i-taxonomy taxa_otus99dyn.qza \
+  --m-metadata-file feat_freq_otus99.qza \
+  --o-visualization taxa_otus99dyn.qzv
+
+## Create barplot
+qiime taxa barplot \
+  --i-table table_otus99.qza \
+  --i-taxonomy taxa_otus99dyn.qza \
+  --m-metadata-file metadata.tsv \
+  --o-visualization barplot_taxa_otus99dyn.qzv
+
+## Download visualizations (https://view.qiime2.org/)
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/taxa_otus99dyn.qzv Qiime/visualizations/taxa_otus99dyn.qzv
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/barplot_taxa_otus99dyn.qzv Qiime/visualizations/barplot_taxa_otus99dyn.qzv

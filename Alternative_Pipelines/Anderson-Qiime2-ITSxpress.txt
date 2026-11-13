@@ -1,0 +1,62 @@
+# KAT ANDERSON AVITI SEQUENCE ANALYSIS WITH QIIME2 PIPELINE
+# ALTERNATIVE TO CUTADAPT (TRIMMING BY EXTRACTING ITS REGION)
+# Code is written for a Windows Subsystem for Linux (WSL) environment
+# Paired with .YAML files for use with National Research Platform (NRP)
+# Updated 2026: QIIME2 2026.10, conda 26.9.4, WSL 2.7.8.0
+
+#----------------------------------------------------------------------------------------------------------------------#
+#------------------------------------------------- FILTERING BY READS -------------------------------------------------#
+#----------------------------------------------------------------------------------------------------------------------#
+# kubectl create -f Alternative_Pipelines/job-prefilter.yaml
+
+## Export to a TSV, this contains the counts
+qiime tools export \
+--input-path seqs_demux.qzv \
+--output-path demux_summary_export
+
+## Filter out samples w/ <500 reads
+qiime demux filter-samples \
+  --i-demux seqs_demux.qza \
+  --m-metadata-file demux_summary_export/per-sample-fastq-counts.tsv \
+  --p-where 'CAST([forward sequence count] AS INT) > 500' \
+  --p-remove-empty \
+  --o-filtered-demux seqs_demux_filt.qza \
+  --verbose
+
+## Verify
+qiime demux summarize \
+  --i-data seqs_demux_filt.qza \
+  --o-visualization seqs_demux_filt.qzv
+
+## Download above summaries for visualization (https://view.qiime2.org/)
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/seqs_demux_filt.qzv Qiime/visualizations/seqs_demux_filt.qzv
+
+## NOTE:
+# Filtering of low read samples was necessary in order to use ITSxpress. Alternatively,
+# I could have chosen to simply trim the primers using cutadapt. I compared the two, and
+# ITSxpress results were much better (higher quality seqs, more features).
+
+#----------------------------------------------------------------------------------------------------------------------#
+#------------------------------------------------- EXTRACT ITS REGION -------------------------------------------------#
+#----------------------------------------------------------------------------------------------------------------------#
+# kubectl create -f Alternative_Pipelines/job-itsxpress.yaml
+
+## Install itsxpress
+conda install -c bioconda -c conda-forge ITSxpress
+qiime dev refresh-cache
+
+## Extract ITS sequencing from raw data
+qiime itsxpress trim-pair-output-unmerged --verbose \
+--i-per-sample-sequences seqs_demux_filt.qza \
+--p-region ITS1 \
+--p-threads 0 \
+--p-cluster-id 1 \
+--o-trimmed seqs_demux_trimmed.qza
+
+## Summarize seqs for visualization
+qiime demux summarize \
+  --i-data seqs_demux_trimmed.qza \
+  --o-visualization seqs_demux_trimmed.qzv
+
+## Download above summaries for visualization (https://view.qiime2.org/)
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/seqs_demux_trimmed.qzv Qiime/visualizations/seqs_demux_trimmed.qzv

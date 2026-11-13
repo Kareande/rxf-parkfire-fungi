@@ -1,0 +1,67 @@
+# KAT ANDERSON AVITI SEQUENCE ANALYSIS WITH QIIME2 PIPELINE
+# ALTERNATIVE TO CLUSTERING (KEEPING "DADA2 OTUs" aka ASV)
+# Code is written for a Windows Subsystem for Linux (WSL) environment
+# Paired with .YAML files for use with National Research Platform (NRP)
+# Updated 2026: QIIME2 2026.10, conda 26.9.4, WSL 2.7.8.0
+
+#----------------------------------------------------------------------------------------------------------------------#
+#------------------------------------------- TRAIN CLASSIFIER ON UNITE DATA -------------------------------------------#
+#----------------------------------------------------------------------------------------------------------------------#
+# kubectl create -f Alternative_Pipelines/job-classifier-training-dynamic.yaml
+
+## Upload latest UNITE data and associated taxonomy file (w/ mock community data added)
+kubectl cp sh_qiime_release_s_19.02.2025\sh_refs_qiime_ver10_dynamic_s_19.02.2025.fasta qiime2-pod:\biovol\sh_refs_qiime_ver10_dynamic_s_19.02.2025.fasta
+kubectl cp sh_qiime_release_s_19.02.2025\sh_taxonomy_qiime_ver10_dynamic_s_19.02.2025.txt qiime2-pod:\biovol\sh_taxonomy_qiime_ver10_dynamic_s_19.02.2025.txt
+
+## Import latest UNITE data
+qiime tools import \
+  --type 'FeatureData[Sequence]' \
+  --input-path sh_refs_qiime_ver10_dynamic_s_19.02.2025.fasta \
+  --output-path unite.qza
+
+## Import associated UNITE taxonomy file
+qiime tools import \
+--type 'FeatureData[Taxonomy]' \
+--input-format HeaderlessTSVTaxonomyFormat \
+--input-path sh_taxonomy_qiime_ver10_dynamic_s_19.02.2025.txt \
+--output-path unite_taxonomy.qza
+
+## Train classifier
+qiime feature-classifier fit-classifier-naive-bayes \
+  --i-reference-reads unite.qza \
+  --i-reference-taxonomy unite_taxonomy.qza \
+  --o-classifier classifier.qza
+
+## NOTE:
+# Your reference database should contain sequences obtained with the same primers you used to generate the amplicons
+# in your experiment. Any trimming and clustering should also be matched (developer UNITE data is untrimmed).
+
+
+#----------------------------------------------------------------------------------------------------------------------#
+#---------------------------------------------- ASSIGN TAXONOMY TO ASV ------------------------------------------------#
+#----------------------------------------------------------------------------------------------------------------------#
+# kubectl create -f Alternative_Pipelines/job-taxonomy-asv.yaml
+
+## Assign taxonomy to ASVs using dynamic classifier
+qiime feature-classifier classify-sklearn \
+  --i-classifier classifier.qza \
+  --i-reads seqs_asvs_sgl.qza \
+  --o-classification taxa_asvs.qza
+
+## Visualize feature IDs and taxonomy w/ seqs linked to BLAST
+qiime feature-table tabulate-seqs \
+  --i-data seqs_asvs_sgl.qza \
+  --i-taxonomy taxa_asvs.qza \
+  --m-metadata-file feat_freq_asvs_sgl.qza \
+  --o-visualization taxa_asvs.qzv
+
+## Create barplot
+qiime taxa barplot \
+  --i-table table_asvs_sgl.qza  \
+  --i-taxonomy taxa_asvs.qza \
+  --m-metadata-file metadata.tsv \
+  --o-visualization barplot_taxa_asvs.qzv
+
+## Download visualizations (https://view.qiime2.org/)
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/taxa_asvs.qzv Qiime/visualizations/taxa_asvs.qzv
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/barplot_taxa_asvs.qzv Qiime/visualizations/barplot_taxa_asvs.qzv

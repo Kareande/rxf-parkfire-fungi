@@ -1,0 +1,34 @@
+# job-decontam-pvlnc.yaml
+# This job uses decontam-identify to remove sequences using information about controls and sample concentration
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: decontam-job
+  namespace: grad-erth-wmis-kranderson4
+spec:
+  backoffLimit: 4
+#  parallelism: 1
+  template:
+    spec:
+      containers:
+      - name: decontam-job-pod
+        image: quay.io/qiime2/qiime2-workshop:2026.10  # Verify that this is the correct qiime2 version (https://library.qiime2.org/quickstart/qiime2)
+        command:
+        - /bin/sh
+        - -c
+        - 'cd /biovol && echo "**Filtering out mock OTUs on $(date)...**" && qiime feature-table filter-features --i-table table_otus97_r2.qza --m-metadata-file mock_seqs.qza --p-exclude-ids --o-filtered-table table_otus_filt.qza && echo "**Identifying contaminants on $(date)...**" && qiime quality-control decontam-identify --i-table table_otus_filt.qza --m-metadata-file metadata.tsv --p-method prevalence --p-prev-control-column Sample_or_Control --p-prev-control-indicator control --o-decontam-scores decontam_pvlnc_scores.qza && echo "**Contaminants identified on $(date). Visualizing decontam scores...**" && qiime quality-control decontam-score-viz --i-decontam-scores decontam_pvlnc_scores.qza --i-table table_otus_filt.qza --i-rep-seqs seqs_otus97_r2.qza --p-threshold 0.1 --p-no-weighted --p-bin-size 0.05 --o-visualization decontam_pvlnc_scores.qzv && echo "**Visualizations done on $(date). Now filtering out contaminants.**" && qiime feature-table filter-features --i-table table_otus97_r2.qza --m-metadata-file decontam_pvlnc_scores.qza --p-where "[p]>0.1 OR [p] IS NULL" --o-filtered-table table_otus_pdecont.qza && qiime feature-table filter-seqs --i-data seqs_otus97_r2.qza --i-table table_otus_pdecont.qza --o-filtered-data seqs_otus_pdecont.qza && echo "**Filtering complete on $(date). Now summarizing and producing final visualizations...**" && qiime feature-table summarize --i-table table_otus_pdecont.qza --m-metadata-file metadata.tsv --o-feature-frequencies feat_freq_otus_pdecont.qza --o-sample-frequencies smpl_freq_otus_pdecont.qza --o-summary table_otus_pdecont.qzv && qiime feature-table tabulate-seqs --i-data seqs_otus_pdecont.qza --m-metadata-file feat_freq_otus_pdecont.qza --o-visualization seqs_otus_pdecont.qzv && echo "**Job complete on $(date).**"'
+        resources:
+          limits:
+            memory: 64Gi
+            cpu: 8
+          requests:
+            memory: 64Gi
+            cpu: 8
+        volumeMounts:
+        - mountPath: /biovol
+          name: biovol
+      volumes:
+      - name: biovol
+        persistentVolumeClaim:
+          claimName: rxfungi-vol
+      restartPolicy: Never
