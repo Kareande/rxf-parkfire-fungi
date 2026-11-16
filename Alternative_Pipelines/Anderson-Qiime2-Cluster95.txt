@@ -1,0 +1,150 @@
+
+
+#----------------------------------------------------------------------------------------------------------------------#
+#------------------------------------------------------ CLUSTER -------------------------------------------------------#
+#----------------------------------------------------------------------------------------------------------------------#
+# kubectl create -f NRP_YAMLs/job-cluster95.yaml
+
+## Cluster on 95% identity using vsearch
+qiime vsearch cluster-features-de-novo \
+--i-sequences seqs_asvs_sgl.qza \
+--i-table table_asvs_sgl.qza  \
+--p-perc-identity 0.95 \
+--p-threads 0 \
+--o-clustered-table table_otus95.qza \
+--o-clustered-sequences seqs_otus95.qza
+
+## Get sample and feature seq freq and summary stats
+qiime feature-table summarize \
+  --i-table table_otus95.qza \
+  --m-metadata-file metadata.tsv \
+  --o-feature-frequencies feat_freq_otus95.qza \
+  --o-sample-frequencies smpl_freq_otus95.qza \
+  --o-summary table_otus95.qzv
+
+## Visualize feature IDs to sequences w/ BLAST links
+qiime feature-table tabulate-seqs \
+  --i-data seqs_otus95.qza \
+  --m-metadata-file feat_freq_otus95.qza \
+  --o-visualization seqs_otus95.qzv
+
+## Download above summaries for visualization (https://view.qiime2.org/)
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/table_otus95.qzv QIIME_Visualizations/table_otus95.qzv
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/seqs_otus95.qzv QIIME_Visualizations/seqs_otus95.qzv
+
+
+#----------------------------------------------------------------------------------------------------------------------#
+#---------------------------------------------- ASSIGN TAXONOMY TO OTU ------------------------------------------------#
+#----------------------------------------------------------------------------------------------------------------------#
+# kubectl create -f NRP_YAMLs/job-taxonomy-clust95.yaml
+
+## Assign taxonomy to 95% clustered OTUs using 95% classifier
+qiime feature-classifier classify-sklearn \
+  --i-classifier classifier.qza \
+  --i-reads seqs_otus95.qza \
+  --o-classification taxa_otus95.qza
+
+## Visualize feature IDs and taxonomy w/ seqs linked to BLAST
+qiime feature-table tabulate-seqs \
+  --i-data seqs_otus95.qza \
+  --i-taxonomy taxa_otus95.qza \
+  --m-metadata-file feat_freq_otus95.qza \
+  --o-visualization taxa_otus95.qzv
+
+## Create barplot
+qiime taxa barplot \
+  --i-table table_otus95.qza \
+  --i-taxonomy taxa_otus95.qza \
+  --m-metadata-file metadata.tsv \
+  --o-visualization barplot_taxa_otus95.qzv
+
+## Export taxa as .tsv for viewing
+qiime tools export \
+  --input-path taxa_otus95.qza \
+  --output-path export-R/taxa_otus95
+mv export-R/taxa_otus95/taxonomy.tsv export-R/taxa_otus95/taxa_otus95.tsv
+
+## Download visualizations (https://view.qiime2.org/)
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/taxa_otus95.qzv QIIME_Visualizations/taxa_otus95.qzv
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/barplot_taxa_otus95.qzv QIIME_Visualizations/barplot_taxa_otus95.qzv
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/export-R/taxa_otus95/taxa_otus95.tsv Data/taxa_otus95.tsv
+
+## NOTE:
+# ??? unique OTUs w/ a mean length of ???bp
+# The classifier detected ??? mock OTUs at the ??? level. The original mock sequences are ??? in my dataset.
+# Some mock OTU were detected in up to ??? other samples. I copied/pasted from the .qza file all mock OTU.
+
+
+#----------------------------------------------------------------------------------------------------------------------#
+#-------------------------------------------------- CLUSTER; ROUND 2 --------------------------------------------------#
+#----------------------------------------------------------------------------------------------------------------------#
+# kubectl create -f NRP_YAMLs/job-cluster95-second.yaml
+
+## Cluster a second time on 95% identity using vsearch
+qiime vsearch cluster-features-de-novo \
+--i-sequences seqs_otus95.qza \
+--i-table table_otus95.qza  \
+--p-perc-identity 0.95 \
+--p-threads 0 \
+--o-clustered-table table_otus95_r2.qza \
+--o-clustered-sequences seqs_otus95_r2.qza
+
+## Get sample and feature seq freq and summary stats
+qiime feature-table summarize \
+  --i-table table_otus95_r2.qza \
+  --m-metadata-file metadata.tsv \
+  --o-feature-frequencies feat_freq_otus95_r2.qza \
+  --o-sample-frequencies smpl_freq_otus95_r2.qza \
+  --o-summary table_otus95_r2.qzv
+
+## Visualize feature IDs to sequences w/ BLAST links
+qiime feature-table tabulate-seqs \
+  --i-data seqs_otus95_r2.qza \
+  --m-metadata-file feat_freq_otus95_r2.qza \
+  --o-visualization seqs_otus95_r2.qzv
+
+## Download above summaries for visualization (https://view.qiime2.org/)
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/table_otus95_r2.qzv QIIME_Visualizations/table_otus95_r2.qzv
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/seqs_otus95_r2.qzv QIIME_Visualizations/seqs_otus95_r2.qzv
+
+
+#----------------------------------------------------------------------------------------------------------------------#
+#------------------------------------------ ASSIGN TAXONOMY TO OTU; ROUND 2 -------------------------------------------#
+#----------------------------------------------------------------------------------------------------------------------#
+# kubectl create -f NRP_YAMLs/job-taxonomy-clust95-second.yaml
+
+## Assign taxonomy to 95% clustered OTUs using 95% classifier
+qiime feature-classifier classify-sklearn \
+  --i-classifier classifier.qza \
+  --i-reads seqs_otus95_r2.qza \
+  --o-classification taxa_otus95_r2.qza
+
+## Visualize feature IDs and taxonomy w/ seqs linked to BLAST
+qiime feature-table tabulate-seqs \
+  --i-data seqs_otus95_r2.qza \
+  --i-taxonomy taxa_otus95_r2.qza \
+  --m-metadata-file feat_freq_otus95_r2.qza \
+  --o-visualization taxa_otus95_r2.qzv
+
+## Create barplot
+qiime taxa barplot \
+  --i-table table_otus95_r2.qza \
+  --i-taxonomy taxa_otus95_r2.qza \
+  --m-metadata-file metadata.tsv \
+  --o-visualization barplot_taxa_otus95_r2.qzv
+
+## Export taxa as .tsv for viewing
+qiime tools export \
+  --input-path taxa_otus95_r2.qza \
+  --output-path export-R/taxa_otus95
+mv export-R/taxa_otus95/taxonomy.tsv export-R/taxa_otus95/taxa_otus95_r2.tsv
+
+## Download visualizations (https://view.qiime2.org/)
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/taxa_otus95_r2.qzv QIIME_Visualizations/taxa_otus95_r2.qzv
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/barplot_taxa_otus95_r2.qzv QIIME_Visualizations/barplot_taxa_otus95_r2.qzv
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/export-R/taxa_otus95/taxa_otus95_r2.tsv Data/taxa_otus95_r2.tsv
+
+## NOTE:
+# ??? unique OTUs w/ a mean length of ???bp
+# The classifier detected ??? mock OTUs at the ??? level. The original mock sequences are ??? in my dataset.
+# Some mock OTU were detected in up to ??? other samples. I copied/pasted from the .qza file all mock OTU.
