@@ -1,0 +1,35 @@
+# job-alpha-rrfct.yaml
+# This job graphs Shannon, no. samples, and no. features as a function of sampling depth
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: alpha-job
+  namespace: grad-erth-wmis-kranderson4
+spec:
+  backoffLimit: 1
+  template:
+    spec:
+      containers:
+      - name: job-pod
+        image: quay.io/qiime2/qiime2-workshop:2026.10  # Verify that this is the correct qiime2 version (https://library.qiime2.org/quickstart/qiime2)
+        command:
+        - /bin/sh
+        - -c
+        - 'cd /biovol && echo "**Graphing alpha rarefaction on $(date)...**" && qiime diversity alpha-rarefaction --i-table table_otus_filt.qza --p-max-depth 10000 --p-steps 100 --m-metadata-file metadata_noctl.tsv --o-visualization alpha_rrfctn_otus_10000.qzv && echo "**First plot complete. Graphing another on $(date)...**" && qiime diversity alpha-rarefaction --i-table table_otus_filt.qza --p-max-depth 7500 --p-steps 100 --m-metadata-file metadata_noctl.tsv --o-visualization alpha_rrfctn_otus_7500.qzv && echo "**Second plot complete. Graphing another on $(date)...**" && qiime diversity alpha-rarefaction --i-table table_otus_filt.qza --p-max-depth 5000 --p-steps 50 --m-metadata-file metadata_noctl.tsv --o-visualization alpha_rrfctn_otus_5000.qzv && echo "**Second plot complete. Graphing another on $(date)...**" && qiime diversity alpha-rarefaction --i-table table_otus_filt.qza --p-max-depth 2500 --p-steps 50 --m-metadata-file metadata_noctl.tsv --o-visualization alpha_rrfctn_otus_2500.qzv && echo "**Final alpha rarefaction plot complete on $(date)."'
+        resources:
+          limits:
+            memory: 250Gi
+            cpu: 8
+            ephemeral-storage: 250Gi
+          requests:
+            memory: 250Gi
+            cpu: 8
+            ephemeral-storage: 250Gi
+        volumeMounts:
+        - mountPath: /biovol
+          name: biovol
+      volumes:
+      - name: biovol
+        persistentVolumeClaim:
+          claimName: rxfungi-vol
+      restartPolicy: Never

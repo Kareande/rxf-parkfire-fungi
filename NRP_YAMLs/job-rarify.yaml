@@ -1,0 +1,35 @@
+# job-rarify.yaml
+# This job rarefies the dataste to account for uneven sampling effort
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: rarify-job
+  namespace: grad-erth-wmis-kranderson4
+spec:
+  backoffLimit: 1
+  template:
+    spec:
+      containers:
+      - name: job-pod
+        image: quay.io/qiime2/qiime2-workshop:2026.10  # Verify that this is the correct qiime2 version (https://library.qiime2.org/quickstart/qiime2)
+        command:
+        - /bin/sh
+        - -c
+        - 'cd /biovol && rm -rf core-metrics-results && echo "**Generating core metrics on $(date)...**" && qiime diversity core-metrics --i-table table_otus_filt.qza --p-sampling-depth 3750 --p-no-with-replacement --p-random-seed 8192026 --m-metadata-file metadata_noctl.tsv --output-dir core-metrics-results && echo "**Rarefaction complete. Getting summary stats on $(date)...**" && qiime feature-table summarize --i-table core-metrics-results/rarefied_table.qza --m-metadata-file metadata_noctl.tsv --o-feature-frequencies feat_freq_rarefied.qza --o-sample-frequencies smpl_freq_rarefied.qza --o-summary table_rarefied.qzv && echo "**Summary stats done. Exporting data on $(date)...**" && qiime tools export --input-path core-metrics-results/rarefied_table.qza --output-path export-R/freq-table && biom convert -i export-R/freq-table/feature-table.biom -o export-R/freq-table/feat_freq_rarefied.tsv --to-tsv && echo "**Rarefaction job complete on $(date)."'
+        resources:
+          limits:
+            memory: 250Gi
+            cpu: 8
+            ephemeral-storage: 250Gi
+          requests:
+            memory: 250Gi
+            cpu: 8
+            ephemeral-storage: 250Gi
+        volumeMounts:
+        - mountPath: /biovol
+          name: biovol
+      volumes:
+      - name: biovol
+        persistentVolumeClaim:
+          claimName: rxfungi-vol
+      restartPolicy: Never
