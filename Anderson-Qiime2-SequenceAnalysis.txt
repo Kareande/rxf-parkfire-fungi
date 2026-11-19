@@ -459,6 +459,16 @@ qiime feature-table tabulate-seqs \
   --m-metadata-file feat_freq_otus_noctl.qza \
   --o-visualization seqs_otus_noctl.qzv
 
+## Filter out singletons
+qiime feature-table filter-features \
+  --i-table table_otus_noctl.qza \
+  --p-min-samples 2 \
+  --o-filtered-table table_otus_filt.qza
+qiime feature-table filter-seqs \
+  --i-data seqs_otus_pdecont.qza \
+  --i-table table_otus_filt.qza \
+  --o-filtered-data seqs_otus_filt.qza
+
 ## Download above for visualization (https://view.qiime2.org/)
 kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/table_otus_noctl.qzv QIIME_Visualizations/table_otus_noctl.qzv
 kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/seqs_otus_noctl.qzv QIIME_Visualizations/seqs_otus_noctl.qzv
@@ -484,6 +494,65 @@ conda deactivate
 ## Download trait-taxa visualization (https://view.qiime2.org/)
 kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/traits_otus97.qzv QIIME_Visualizations/traits_otus97.qzv
 
+
+#----------------------------------------------------------------------------------------------------------------------#
+#------------------------------------------------- ALPHA RAREFACTION --------------------------------------------------#
+#----------------------------------------------------------------------------------------------------------------------#
+# kubectl create -f NRP_YAMLs/job-alpha-rrfct.yaml
+
+## Graph diversity as a function of sampling depth, full study
+qiime diversity alpha-rarefaction \
+  --i-table table_otus_filt.qza \
+  --p-max-depth 3750 \
+  --p-steps 100 \
+  --m-metadata-file metadata_noctl.tsv \
+  --o-visualization alpha_rrfctn_otus.qzv
+
+## Download the visualization
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/alpha_rrfctn_otus_10000.qzv QIIME_Visualizations/alpha_rrfctn_otus_5000.qzv
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/alpha_rrfctn_otus_7500.qzv QIIME_Visualizations/alpha_rrfctn_otus_5000.qzv
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/alpha_rrfctn_otus_5000.qzv QIIME_Visualizations/alpha_rrfctn_otus_5000.qzv
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/alpha_rrfctn_otus_2500.qzv QIIME_Visualizations/alpha_rrfctn_otus_5000.qzv
+
+## NOTE:
+# Shannon levels out before 500, whereas observed features doesn't level out until >4500.
+# Handful of samples lost at 4000, so will do 3750.
+
+
+#----------------------------------------------------------------------------------------------------------------------#
+#-------------------------------------------------- RARIFY DATASET ----------------------------------------------------#
+#----------------------------------------------------------------------------------------------------------------------#
+# kubectl create -f NRP_YAMLs/job-rarify.yaml
+
+## Produce rarefied table
+qiime diversity core-metrics \
+  --i-table table_otus_filt.qza \
+  --p-sampling-depth 3750 \
+  --p-no-with-replacement \
+  --p-random-seed 8192026 \
+  --m-metadata-file metadata_noctl.tsv \
+  --output-dir core-metrics-results
+
+## Get sample and feature seq freq and summary stats
+qiime feature-table summarize \
+  --i-table core-metrics-results/rarefied_table.qza \
+  --m-metadata-file metadata_noctl.tsv \
+  --o-feature-frequencies feat_freq_rarefied.qza \
+  --o-sample-frequencies smpl_freq_rarefied.qza \
+  --o-summary table_rarefied.qzv
+
+## Export Rarefied frequency table as .tsv (feat-ID, Counts)
+qiime tools export \
+  --input-path core-metrics-results/rarefied_table.qza \
+  --output-path export-R/freq-table
+biom convert \
+  -i export-R/freq-table/feature-table.biom \
+  -o export-R/freq-table/feat_freq_rarefied.tsv \
+  --to-tsv
+
+## Download rarefied table and summary
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/table_rarefied.qzv QIIME_Visualizations/table_rarefied.qzv
+kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/export-R/freq-table/feat_freq_rarefied.tsv Data/feat_freq_rarefied.tsv
 
 #----------------------------------------------------------------------------------------------------------------------#
 #---------------------------------------------- EXPORT DATA FROM QIIME ------------------------------------------------#
@@ -536,6 +605,6 @@ qiime feature-table tabulate-seqs \
 kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/seqs_otus_traits.qzv QIIME_Visualizations/seqs_otus_traits.qzv
 
 ## NOTE:
-# Ended Qiime2 pipeline with OTU freq table (feat_freq_taxonomy.tsv), trait annotations (taxa_traits_otus.tsv),
-# and metadata (metadata_noctl.tsv) to merge, remove singletons, and rarefy in R. The conversion from biom in Qiime
-# is limited as you can only choose ONE header from the input metadata file to be included in the tsv. 
+# Ended Qiime2 pipeline with OTU freq table (feat_freq_taxonomy.tsv), rarefied OTU freq table (feat_freq_rarefied.tsv),
+# trait annotations (taxa_traits_otus.tsv), and metadata (metadata_noctl.tsv) to join in R. The conversion from biom in
+# Qiime is limited as you can only choose ONE header from the input metadata file to be included in the tsv. 
