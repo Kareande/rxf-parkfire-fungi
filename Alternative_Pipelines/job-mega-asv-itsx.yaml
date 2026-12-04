@@ -1,0 +1,34 @@
+# job-mega-asv-itsx.yaml
+# This job uses a trained UNITE classifier to assign taxonoy to the sequences
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mega-itsx-job
+  namespace: grad-erth-wmis-kranderson4
+spec:
+  backoffLimit: 4
+#  parallelism: 1
+  template:
+    spec:
+      containers:
+      - name: classifier-job-pod
+        image: quay.io/qiime2/qiime2-workshop:2026.10  # Verify that this is the correct qiime2 version (https://library.qiime2.org/quickstart/qiime2)
+        command:
+        - /bin/sh
+        - -c
+        - 'cd /biovol && echo "**Initializing environment on $(date)...**" && conda install -c bioconda -c conda-forge ITSxpress --verbose && qiime dev refresh-cache && echo "**Processing beginning on $(date)...**" && qiime itsxpress trim-pair-output-unmerged --verbose --i-per-sample-sequences itsxpress/seqs_demux_filt.qza --p-region ITS1 --p-threads 0 --p-cluster-id 1 --o-trimmed itsxpress/seqs_demux_trimmed.qza && qiime demux summarize --i-data itsxpress/seqs_demux_trimmed.qza --o-visualization itsxpress/seqs_demux_trimmed.qzv && echo "**Summary completed at $(date).**" && echo "**Denoising beginning on $(date)...**" && qiime dada2 denoise-single --i-demultiplexed-seqs itsxpress/seqs_demux_trimmed.qza --p-trim-left 0 --p-trunc-len 0 --p-max-ee 0.25 --p-no-retain-all-samples --o-representative-sequences itsxpress/seqs_asvs_sgl.qza --o-table itsxpress/table_asvs_sgl.qza --o-denoising-stats itsxpress/stats_dada2_sgl.qza --o-base-transition-stats itsxpress/stats_dada2_btrans_sgl.qza --p-n-threads 0 && echo "**Denoising complete on $(date). Now summarizing...**" && qiime metadata tabulate --m-input-file itsxpress/stats_dada2_sgl.qza --o-visualization itsxpress/stats_dada2_sgl.qzv && echo "**Summary ongoing on $(date)...**" && qiime feature-table summarize --i-table itsxpress/table_asvs_sgl.qza --m-metadata-file metadata.tsv --o-feature-frequencies itsxpress/feat_freq_asvs_sgl.qza --o-sample-frequencies itsxpress/smpl_freq_asvs_sgl.qza --o-summary itsxpress/table_asvs_sgl.qzv && echo "**Summary ongoing on $(date)...**" && qiime feature-table tabulate-seqs --i-data itsxpress/seqs_asvs_sgl.qza --o-visualization itsxpress/seqs_asvs_sgl.qzv && echo "**Summary complete on $(date).**" && echo "**Importing UNITE data on $(date)..." && qiime tools import --type "FeatureData[Sequence]" --input-path UNITE_dyn_ITSx.ITS1.fasta --output-path unite_dyn_itsx.qza && qiime tools import --type "FeatureData[Taxonomy]" --input-format HeaderlessTSVTaxonomyFormat --input-path sh_taxonomy_qiime_ver10_dynamic_19.02.2025.txt --output-path unite_taxonomy.qza && echo "** Importing complete on $(date). Now training classifier...**" && qiime feature-classifier fit-classifier-naive-bayes --i-reference-reads unite_dyn_itsx.qza --i-reference-taxonomy unite_taxonomy.qza --o-classifier classifier_dyn_itsx.qza && echo "**Classifier trained on $(date).**" && echo "**Assigning taxonomy on $(date)...**" && qiime feature-classifier classify-sklearn --i-classifier classifier_dyn_itsx.qza --i-reads itsxpress/seqs_asvs_sgl.qza --o-classification itsxpress/taxa_asvs.qza && echo "**Taxonomy assigned on $(date). Visualizing taxonomy...**" && qiime feature-table tabulate-seqs --i-data itsxpress/seqs_asvs_sgl.qza --i-taxonomy itsxpress/taxa_asvs.qza --m-metadata-file itsxpress/feat_freq_asvs_sgl.qza --o-visualization itsxpress/taxa_asvs.qzv && echo "**Visualization complete on $(date). Creating barplot...**" && qiime taxa barplot --i-table itsxpress/table_asvs_sgl.qza --i-taxonomy itsxpress/taxa_asvs.qza --m-metadata-file metadata.tsv --o-visualization itsxpress/barplot_taxa_asvs.qzv && echo "**Barplot complete on $(date). Exporting data...**" && qiime tools export --input-path itsxpress/taxa_asvs.qza --output-path export-R/taxa_asvs && mv export-R/taxa_asvs/taxonomy.tsv export-R/taxa_asvs/taxa_asvs.tsv'
+        resources:
+          limits:
+            memory: 256Gi
+            cpu: 8
+          requests:
+            memory: 256Gi
+            cpu: 8
+        volumeMounts:
+        - mountPath: /biovol
+          name: biovol
+      volumes:
+      - name: biovol
+        persistentVolumeClaim:
+          claimName: rxfungi-vol
+      restartPolicy: Never

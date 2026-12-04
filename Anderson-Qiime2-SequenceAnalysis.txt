@@ -21,7 +21,7 @@ kubectl get pvc
 
 ## Deploy pod to do your work: 'pod-qiime2.yaml'
 kubectl create -f NRP_YAMLs/pod-qiime2.yaml
-kubectl get pods
+kubectl get pods -w
 
 ## Upload manifest file and metadata
 kubectl cp Data/manifest.txt qiime2-pod:\biovol\manifest
@@ -71,7 +71,7 @@ kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/seqs_demux.qzv QIIME_Vi
 ## NOTES: 
 # Interactive quality plot for demux seqs shows steady quality in forward reads (no truncation necessary),
 # but poor quality <30 for reverse reads. Dumping reverse read and only processing as single justified,
-# but chose to run pipeline with paired reads to compare.
+# but compared single and paird reads to confirm that single is indeed much better quality.
 
 
 #----------------------------------------------------------------------------------------------------------------------#
@@ -85,7 +85,7 @@ qiime cutadapt trim-paired \
   --p-front-f CTTGGTCATTTAGAGGAAGTAA \
   --p-front-r GCTGCGTTCTTCATCGATGC \
   --p-error-rate 0.13 \
-  --p-cores 8 \
+  --p-cores 0 \
   --p-discard-untrimmed \
   --o-trimmed-sequences seqs_demux_trimmed.qza \
   --o-stats stats_cutadapt_sgl.qza
@@ -106,6 +106,7 @@ kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/seqs_demux_trimmed.qzv 
 #----------------------------------------------------------------------------------------------------------------------#
 #---------------------------------------------- QUALITY FILTER & DENOISE ----------------------------------------------#
 #----------------------------------------------------------------------------------------------------------------------#
+# https://www.drive5.com/usearch/manual/exp_errs.html
 # kubectl create -f NRP_YAMLs/job-dada2-single.yaml
 
 ## Use dada2 to denoise, dereplicate, and filter chimeras
@@ -113,6 +114,8 @@ qiime dada2 denoise-single \
   --i-demultiplexed-seqs seqs_demux_trimmed.qza \
   --p-trim-left 0 \
   --p-trunc-len 0 \
+  --p-max-ee 0.25 \
+  --p-no-retain-all-samples \
   --o-representative-sequences seqs_asvs_sgl.qza \
   --o-table table_asvs_sgl.qza \
   --o-denoising-stats stats_dada2_sgl.qza \
@@ -139,10 +142,11 @@ kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/table_asvs_sgl.qzv QIIM
 kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/seqs_asvs_sgl.qzv QIIME_Visualizations/seqs_asvs_sgl.qzv
 
 ## NOTES:
-# >???% seqs made it through filter
-# N samples: ???
-# Unique ASV: ??? out of ??? total obs
-# Mean freq per ASV: ???
+# Reads were discarded if they contained >0.25 expected errors
+# 33 samples had less than 75% seqs made it through filter
+# N samples: 220 samples >1 feature
+# Unique ASV: 6,742 out of 28,369,572 total obs
+# Mean freq per ASV: 4,208
 
 
 #----------------------------------------------------------------------------------------------------------------------#
@@ -192,8 +196,8 @@ kubectl cp grad-erth-wmis-kranderson4/qiime2-pod:/biovol/seqs_otus97.qzv QIIME_V
 # kubectl create -f NRP_YAMLs/job-classifier-clust97.yaml
 
 ## Upload latest UNITE data and associated taxonomy file (w/ mock community data added)
-kubectl cp sh_qiime_release_s_19.02.2025\sh_refs_qiime_ver10_97_s_19.02.2025.fasta qiime2-pod:\biovol\sh_refs_qiime_ver10_97_s_19.02.2025.fasta
-kubectl cp sh_qiime_release_s_19.02.2025\sh_taxonomy_qiime_ver10_97_s_19.02.2025.txt qiime2-pod:\biovol\sh_taxonomy_qiime_ver10_97_s_19.02.2025.txt
+kubectl cp sh_qiime_release_19.02.2025\sh_refs_qiime_ver10_97_19.02.2025.fasta qiime2-pod:\biovol\sh_refs_qiime_ver10_97_19.02.2025.fasta
+kubectl cp sh_qiime_release_19.02.2025\sh_taxonomy_qiime_ver10_97_19.02.2025.txt qiime2-pod:\biovol\sh_taxonomy_qiime_ver10_97_19.02.2025.txt
 
 ## Import latest UNITE data
 qiime tools import \
@@ -246,7 +250,7 @@ qiime taxa barplot \
 
 ## Export taxa as .tsv for viewing
 qiime tools export \
-  --input-path taxa_otus97_r2.qza \
+  --input-path taxa_otus97.qza \
   --output-path export-R/taxa_otus97
 mv export-R/taxa_otus97/taxonomy.tsv export-R/taxa_otus97/taxa_otus97.tsv
 

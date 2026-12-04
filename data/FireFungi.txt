@@ -1,0 +1,28 @@
+Taxa	Class	Family	Genus	Common Name	Ecological Strategy	Key Characteristics	Confidence	Reference				
+Pyronema omphalodes		Pyronemataceae	Pyronema	Firemore Fungus	Pyrophilous	Fruits on charred soil/wood; requires fire heat/smoke cues.	Primary	Gruhn & Schoknecht (2003)				
+Pyronema confluens		Pyronemataceae	Pyronema	Firemore Fungus	Pyrophilous	Fruits on charred wood; saprotrophic.	Primary	Gruhn & Schoknecht (2003)				
+Sphaerobolus stellatus			Sphaerobolus	Cannonball Fungus	Pyrophilous	Fruits on charred wood; explosive spore dispersal.	Primary	Gruhn & Schoknecht (2003)				
+Sphaerosporella brunnea		Pyronemataceae	Sphaerosporella	Firemore Fungus	Pyrophilous	Soil-dwelling; pyrophilous spores; “body snatchers” hypothesis (Glassman et al.).	Primary	"Glassman et al. (2015, 2016, 2019)"				
+Sphaerosporella spp.			Sphaerosporella	Firemore Fungus	Pyrophilous	Secret lifestyles; phylogenetically conserved pyrophily.	Primary	"Glassman et al. (2016, 2019)"				
+Mycena spp. (pyrophilous clade)			Mycena	Pygmy Mushroom	Pyrophilous	Specific clades are pyrophilous; fruit on charred wood.	Primary	Glassman et al. (2015)				
+Xylaria spp.			Xylaria	Candlesnuff	Fire-Following	Common on charred wood; saprotrophic; fire-tolerant.	Primary	Gruhn & Schoknecht (2003)				
+Hypoxylon spp.			Hypoxylon	Burnt Husk	Fire-Following	Ascomycete; common on charred wood; saprotrophic.	Primary	Gruhn & Schoknecht (2003)				
+Kretzschmaria deusta			Kretzschmaria	Burnt Husk	Fire-Following	Ascomycete; common on charred wood; saprotrophic.	Primary	Gruhn & Schoknecht (2003)				
+Cortinarius spp.			Cortinarius	Mycena	Fire-Following	ECM; many species increase post-fire; fire-tolerant.	Primary	Pulido-Chavez et al. (2021)				
+Suillus spp.			Suillus	Slippery Caps	Fire-Following	ECM; associated with pines; prolific post-fire fruiting.	Primary	Pulido-Chavez et al. (2021)				
+Rhizopogon spp.			Rhizopogon	Truffle	Fire-Following	ECM; truffle-like; spores are fire-tolerant.	Primary	Pulido-Chavez et al. (2021)				
+Thelephora terrestris			Thelephora	Earthfast	Fire-Following	ECM; common post-fire colonizer; stabilizes soils.	Primary	Pulido-Chavez et al. (2021)				
+Amanita spp.			Amanita	Amanita	Fire-Following	ECM; some species increase post-fire; fire-tolerant.	Primary	Pulido-Chavez et al. (2021)				
+Laccaria bicolor			Laccaria	Mycena	Fire-Following	ECM; common post-fire colonizer; re-establishes networks.	Primary	Pulido-Chavez et al. (2021)				
+Armillaria ostoyae			Armillaria	Honey Fungus	Fire-Tolerant	Pathogenic/Saprotrophic; exploits fire-stressed trees.	Secondary	Jimenez et al. (2008)				
+Penicillium spp.			Penicillium	Penicillium	Fire-Tolerant	Saprotrophic; common in ash; fire-tolerant spores.	Secondary	Tedersoo et al. (2014)				
+Aspergillus spp.			Aspergillus	Aspergillus	Fire-Tolerant	Saprotrophic; common in ash; fire-tolerant spores.	Secondary	Tedersoo et al. (2014)				
+Trichoderma spp.			Trichoderma	Trichoderma	Fire-Tolerant	Saprotrophic/Pathogenic; common in post-fire soils.	Secondary	Tedersoo et al. (2014)				
+Mortierella spp.			Mortierella	Mortierella	Fire-Tolerant	Saprotrophic; common in post-fire soils; decomposes litter.	Secondary	Tedersoo et al. (2014)				
+Chaetomium spp.			Chaetomium	Chaetomium	Fire-Tolerant	Saprotrophic; common on charred wood; fire-tolerant spores.	Tertiary	Gruhn & Schoknecht (2003)				
+Stachybotrys spp.			Stachybotrys	Stachybotrys	Fire-Tolerant	Saprotrophic; common on charred wood; fire-tolerant spores.	Tertiary	Gruhn & Schoknecht (2003)				
+Pyronema spp. (other)			Pyronema	Firemore Fungus	Pyrophilous	Aggregates soil after fire; reduces erosion.	Primary	Glassman et al. (2017)				
+Sordariomycetes (class)	Sordariomycetes			Various	Pyrophilous	Mega-fire selects for pyrophilous taxa; phylogenetically conserved.	Primary	Glassman et al. (2016)				
+Pyronemataceae (family)		Pyronemataceae			Pyrophilous	Mega-fire selects for these specific families; phylogenetically conserved pyrophily.	Primary	Glassman et al. (2016)				
+Xylariaceae (family)		Xylariaceae			Pyrophilous	Mega-fire selects for these specific families; phylogenetically conserved pyrophily.	Primary	Glassman et al. (2016)				
+												
